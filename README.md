@@ -249,7 +249,6 @@ golangci-lint run
 - [ ] Refresh token endpoint
 - [ ] Password reset flow
 - [ ] Email verification
-- [ ] Role-based access control (RBAC)
 - [ ] Message queue integration for events
 - [ ] Metrics and monitoring
 - [ ] API rate limiting

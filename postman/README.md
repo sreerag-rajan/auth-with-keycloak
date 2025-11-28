@@ -33,9 +33,19 @@ This folder contains Postman collection and environment files for testing the Au
 - **POST /api/v1/auth/register** - Register new user
 - **POST /api/v1/auth/register** (No Tenant) - Register user without tenant
 - **POST /api/v1/auth/login** - Login and get tokens
+- **POST /api/v1/auth/refresh** - Refresh access token using refresh token
+- **POST /api/v1/auth/forgot-password** - Request password reset email
+- **POST /api/v1/auth/reset-password** - Reset password using token from email
+- **PUT /api/v1/auth/change-password** - Change password (requires authentication)
 
-### User Management
+### User Management (All require authentication)
+- **GET /api/v1/users** - List users with pagination, filtering, and search
 - **GET /api/v1/users/:id** - Get user by ID
+- **PUT /api/v1/users/:id** - Update user information
+- **DELETE /api/v1/users/:id** - Delete user
+- **POST /api/v1/users/bulk** - Bulk create users
+- **PUT /api/v1/users/bulk** - Bulk update users
+- **DELETE /api/v1/users/bulk** - Bulk delete users
 
 ### Examples
 - Pre-configured example requests for different scenarios
@@ -78,6 +88,29 @@ Login → Authenticates user
 ### 4. Get User Details
 ```
 Get User by ID → Uses saved user_id from environment
+- Requires Authorization header with Bearer token
+```
+
+### 5. Refresh Token
+```
+Refresh Token → Uses saved refresh_token to get new access token
+- Automatically updates access_token and refresh_token in environment
+```
+
+### 6. User Management Operations
+```
+List Users → Get paginated list with optional filtering/search
+Update User → Modify user information
+Delete User → Remove user
+Bulk Operations → Create/update/delete multiple users at once
+- All require Authorization header with Bearer token
+```
+
+### 7. Password Management
+```
+Forgot Password → Request password reset email
+Reset Password → Reset password using token
+Change Password → Change password for authenticated user (requires current password)
 ```
 
 ## Auto-populated Variables
@@ -125,11 +158,22 @@ User 2: tenant_id = "techstart-inc"
 User 3: no tenant_id (goes to "general")
 ```
 
+## Authentication Flow
+
+Most user management endpoints require authentication. Follow this flow:
+
+1. **Register** a user (or use existing credentials)
+2. **Login** to get `access_token` and `refresh_token`
+3. Use `access_token` in `Authorization: Bearer <token>` header for protected endpoints
+4. When token expires, use **Refresh Token** endpoint to get new tokens
+
 ## Troubleshooting
 
 ### 401 Unauthorized
 - Make sure you've run the Login request first
 - Check that `access_token` is populated in the environment
+- Verify the Authorization header is set correctly: `Bearer {{access_token}}`
+- Token may have expired - use Refresh Token endpoint to get a new one
 
 ### 404 Not Found
 - Verify the service is running on the correct port

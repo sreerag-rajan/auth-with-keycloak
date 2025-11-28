@@ -31,7 +31,7 @@ func main() {
 	authService := service.NewAuthService(kcClient)
 
 	// 5. Init Router
-	r := http.NewRouter(authService)
+	r := http.NewRouter(authService, kcClient)
 
 	// 6. Run Server
 	port := os.Getenv("PORT")

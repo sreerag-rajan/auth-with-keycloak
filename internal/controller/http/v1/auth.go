@@ -4,6 +4,7 @@ import (
 	"auth-service/internal/domain"
 	"auth-service/internal/service"
 	"auth-service/pkg/logger"
+	"auth-service/pkg/middleware"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -53,12 +54,82 @@ func (c *AuthController) Login(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, token)
 }
 
-func (c *AuthController) GetUser(ctx *gin.Context) {
-	userID := ctx.Param("id")
-	user, err := c.service.GetUser(ctx.Request.Context(), userID)
-	if err != nil {
-		ctx.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
+func (c *AuthController) RefreshToken(ctx *gin.Context) {
+	var req domain.RefreshTokenRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		logger.ErrorAPI("Invalid refresh token payload", err)
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	ctx.JSON(http.StatusOK, user)
+
+	token, err := c.service.RefreshToken(ctx.Request.Context(), req.RefreshToken)
+	if err != nil {
+		logger.ErrorAPI("Token refresh failed", err)
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid refresh token"})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, token)
+}
+
+func (c *AuthController) ChangePassword(ctx *gin.Context) {
+	// Get user ID from context (set by auth middleware)
+	userID, exists := ctx.Get(middleware.UserIDKey)
+	if !exists {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "User not authenticated"})
+		return
+	}
+
+	var req domain.ChangePasswordRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		logger.ErrorAPI("Invalid change password payload", err)
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	err := c.service.ChangePassword(ctx.Request.Context(), userID.(string), req)
+	if err != nil {
+		logger.ErrorAPI("Change password failed", err)
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid current password"})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{"message": "Password changed successfully"})
+}
+
+func (c *AuthController) ForgotPassword(ctx *gin.Context) {
+	var req domain.ForgotPasswordRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		logger.ErrorAPI("Invalid forgot password payload", err)
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	err := c.service.ForgotPassword(ctx.Request.Context(), req)
+	if err != nil {
+		// Don't reveal if user exists or not for security
+		logger.ErrorAPI("Forgot password failed", err)
+		ctx.JSON(http.StatusOK, gin.H{"message": "If the user exists, a password reset email has been sent"})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{"message": "If the user exists, a password reset email has been sent"})
+}
+
+func (c *AuthController) ResetPassword(ctx *gin.Context) {
+	var req domain.ResetPasswordRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		logger.ErrorAPI("Invalid reset password payload", err)
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	err := c.service.ResetPassword(ctx.Request.Context(), req)
+	if err != nil {
+		logger.ErrorAPI("Reset password failed", err)
+		ctx.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to reset password"})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{"message": "Password reset successfully"})
 }
