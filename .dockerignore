@@ -1,0 +1,40 @@
+# .dockerignore
+# Ignore build artifacts
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Ignore test files
+*_test.go
+
+# Ignore development files
+.env
+.env.local
+*.log
+app.log
+
+# Ignore git
+.git
+.gitignore
+
+# Ignore documentation (not needed in container)
+@architecture/
+@concept/
+@keycloak/
+@middleware/
+@api/
+@plan/
+README.md
+setup.sh
+
+# Ignore IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Ignore OS files
+.DS_Store
+Thumbs.db
