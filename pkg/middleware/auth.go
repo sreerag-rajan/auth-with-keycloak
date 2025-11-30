@@ -3,6 +3,8 @@ package middleware
 import (
 	"auth-service/internal/infrastructure/keycloak"
 	"auth-service/pkg/logger"
+	"encoding/base64"
+	"encoding/json"
 	"net/http"
 	"strings"
 
@@ -62,20 +64,32 @@ func AuthMiddleware(kc *keycloak.Client) gin.HandlerFunc {
 			return
 		}
 
-		// Extract user information from token
-		// The token introspection result contains user info
+		// Extract user information from JWT token claims
+		// Decode the JWT token to get claims (sub, preferred_username, etc.)
 		userID := ""
 		username := ""
 
-		if rptResult.Sub != nil {
-			userID = *rptResult.Sub
-		}
+		// JWT tokens have 3 parts separated by dots: header.payload.signature
+		parts := strings.Split(token, ".")
+		if len(parts) == 3 {
+			// Decode the payload (second part)
+			payload, err := base64.RawURLEncoding.DecodeString(parts[1])
+			if err == nil {
+				var claims map[string]interface{}
+				if err := json.Unmarshal(payload, &claims); err == nil {
+					// Extract sub (user ID)
+					if sub, ok := claims["sub"].(string); ok {
+						userID = sub
+					}
 
-		// Try to get username from token claims
-		if rptResult.Username != nil {
-			username = *rptResult.Username
-		} else if rptResult.PreferredUsername != nil {
-			username = *rptResult.PreferredUsername
+					// Extract preferred_username or username
+					if preferredUsername, ok := claims["preferred_username"].(string); ok {
+						username = preferredUsername
+					} else if usernameClaim, ok := claims["username"].(string); ok {
+						username = usernameClaim
+					}
+				}
+			}
 		}
 
 		// Store user info in context

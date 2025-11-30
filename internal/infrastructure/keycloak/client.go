@@ -4,6 +4,7 @@ import (
 	"auth-service/internal/domain"
 	"auth-service/pkg/logger"
 	"context"
+	"errors"
 	"os"
 
 	"github.com/Nerzal/gocloak/v13"
@@ -397,7 +398,7 @@ func (c *Client) SendPasswordResetEmail(ctx context.Context, username string) er
 			return err
 		}
 		if len(users) == 0 {
-			return gocloak.ErrorMessage{Message: "User not found"}
+			return errors.New("User not found")
 		}
 	}
 
@@ -438,7 +439,7 @@ func (c *Client) ResetPassword(ctx context.Context, username, newPassword string
 			return err
 		}
 		if len(users) == 0 {
-			return gocloak.ErrorMessage{Message: "User not found"}
+			return errors.New("User not found")
 		}
 	}
 
